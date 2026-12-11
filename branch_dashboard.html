@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Branch Performance Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{--bg:#f4f7fb;--card:#fff;--text:#1e2a38;--muted:#5a6b7d;--accent:#2e86de;--nav:#1e3a5f}
+@media (prefers-color-scheme:dark){:root{--bg:#121a24;--card:#1c2733;--text:#e6edf5;--muted:#9fb0c2;--nav:#0d1520}}
+*{box-sizing:border-box}body{margin:0;font-family:Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--text)}
+header{background:var(--nav);color:#fff;padding:16px 24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+header h1{margin:0;font-size:22px}main{padding:20px;max-width:1200px;margin:auto}
+.filters{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+select{padding:8px 12px;border-radius:6px;border:1px solid #ccd5df;background:var(--card);color:var(--text)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:20px}
+.card{background:var(--card);border-radius:10px;padding:16px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.card p{margin:0;color:var(--muted);font-size:14px}.card h2{margin:6px 0 0;font-size:26px;color:var(--accent)}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;margin-bottom:20px}
+.wrap{overflow-x:auto}table{width:100%;border-collapse:collapse}
+th,td{padding:10px;text-align:left;border-bottom:1px solid rgba(128,128,128,.25)}th{color:var(--muted)}
+</style>
+</head>
+<body>
+<header><h1>Branch Performance Dashboard</h1><span>Logged in as: Regional Manager (Authorised)</span></header>
+<main>
+<div class="filters">
+ <select id="branch"><option value="All">All Branches</option></select>
+ <select id="period"><option>Q1</option><option>Q2</option><option>Q3</option><option selected>Q4</option></select>
+</div>
+<div class="cards">
+ <div class="card"><p>Total Revenue (₹ Lakhs)</p><h2 id="rev">0</h2></div>
+ <div class="card"><p>Total Customers</p><h2 id="cus">0</h2></div>
+ <div class="card"><p>Loans Disbursed (₹ Lakhs)</p><h2 id="loan">0</h2></div>
+ <div class="card"><p>Avg Target Achieved</p><h2 id="tgt">0%</h2></div>
+</div>
+<div class="charts">
+ <div class="card"><canvas id="bar"></canvas></div>
+ <div class="card"><canvas id="line"></canvas></div>
+</div>
+<div class="card wrap"><table>
+ <thead><tr><th>Branch</th><th>Revenue</th><th>Customers</th><th>Loans</th><th>Target %</th></tr></thead>
+ <tbody id="rows"></tbody></table></div>
+</main>
+<script>
+// Sample data: revenue, customers, loans, target% per quarter
+const data={
+ Hyderabad:{Q1:[380,5200,210,88],Q2:[395,5350,220,91],Q3:[405,5500,228,93],Q4:[420,5650,240,96]},
+ Bengaluru:{Q1:[350,4900,190,85],Q2:[362,5000,198,87],Q3:[370,5100,205,89],Q4:[385,5250,212,92]},
+ Chennai:{Q1:[290,4100,160,80],Q2:[298,4200,165,82],Q3:[305,4300,170,84],Q4:[310,4380,174,85]},
+ Mumbai:{Q1:[430,6000,250,92],Q2:[440,6100,256,94],Q3:[452,6250,262,95],Q4:[460,6400,270,97]},
+ Pune:{Q1:[250,3500,140,76],Q2:[258,3600,145,78],Q3:[266,3700,150,80],Q4:[275,3800,155,82]}
+};
+const qs=['Q1','Q2','Q3','Q4'],bSel=document.getElementById('branch'),pSel=document.getElementById('period');
+Object.keys(data).forEach(b=>bSel.add(new Option(b,b)));
+const barC=new Chart(document.getElementById('bar'),{type:'bar',data:{labels:[],datasets:[{label:'Revenue (₹ Lakhs)',data:[],backgroundColor:'#2e86de'}]},options:{plugins:{title:{display:true,text:'Revenue by Branch'}}}});
+const lineC=new Chart(document.getElementById('line'),{type:'line',data:{labels:qs,datasets:[{label:'Revenue trend',data:[],borderColor:'#27ae60',tension:.3}]},options:{plugins:{title:{display:true,text:'Quarterly Trend'}}}});
+function update(){
+ const b=bSel.value,q=pSel.value,list=b==='All'?Object.keys(data):[b];
+ let r=0,c=0,l=0,t=0,html='';
+ list.forEach(n=>{const v=data[n][q];r+=v[0];c+=v[1];l+=v[2];t+=v[3];
+  html+=`<tr><td>${n}</td><td>${v[0]}</td><td>${v[1].toLocaleString()}</td><td>${v[2]}</td><td>${v[3]}%</td></tr>`;});
+ document.getElementById('rev').textContent=r;
+ document.getElementById('cus').textContent=c.toLocaleString();
+ document.getElementById('loan').textContent=l;
+ document.getElementById('tgt').textContent=Math.round(t/list.length)+'%';
+ document.getElementById('rows').innerHTML=html;
+ barC.data.labels=list;barC.data.datasets[0].data=list.map(n=>data[n][q][0]);barC.update();
+ lineC.data.datasets[0].data=qs.map(x=>list.reduce((s,n)=>s+data[n][x][0],0));lineC.update();
+}
+bSel.onchange=pSel.onchange=update;update();
+</script>
+</body>
+</html>
